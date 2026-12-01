@@ -228,7 +228,6 @@ nav.tabs .on{color:#9fd0ff;font-weight:600}
   <a href="#movimientos" data-v="movimientos"><svg viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="M3 10h18"/></svg>Movimientos</a>
   <a href="#resumen" data-v="resumen"><svg viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/></svg>Resumen</a>
   <h6>PLANIFICACIÓN</h6>
-  <a href="#planes" data-v="planes"><svg viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="17" rx="2"/><path d="M8 2v4M16 2v4M3 10h18"/></svg>Presupuestos</a>
   <a href="#recurrentes" data-v="recurrentes"><svg viewBox="0 0 24 24"><path d="M4 12a8 8 0 0 1 14-5l2 2M20 12a8 8 0 0 1-14 5l-2-2"/><path d="M20 4v5h-5M4 20v-5h5"/></svg>Recurrentes</a>
   <a href="#suministros" data-v="suministros"><svg viewBox="0 0 24 24"><path d="M13 3L5 14h6l-1 7 8-11h-6z"/></svg>Suministros</a>
   <h6>DATOS</h6>
@@ -249,12 +248,6 @@ nav.tabs .on{color:#9fd0ff;font-weight:600}
 <section class="view on" id="v-inicio">
   <h1>Hola de nuevo</h1>
   <p class="sub" id="iniSub">Esto es lo que está pasando con vuestras finanzas</p>
-  <div class="acts0">
-    <button class="qa pr" id="qaAdd"><svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg>Gasto</button>
-    <a class="qa" href="#importar" style="text-decoration:none;color:inherit"><svg viewBox="0 0 24 24"><path d="M12 3v12M7 10l5 5 5-5M4 20h16"/></svg>Importar extracto</a>
-    <button class="qa" id="qaPend"><svg viewBox="0 0 24 24"><path d="M20 12l-8 8-9-9V3h8z"/><circle cx="7.5" cy="7.5" r="1"/></svg><span id="qaPendT">Categorizar</span></button>
-    <button class="qa" id="qaCsv"><svg viewBox="0 0 24 24"><path d="M4 4h16v16H4zM4 10h16M10 4v16"/></svg>Exportar CSV</button>
-  </div>
   <div class="card hl">
     <div class="ct"><h3 id="libT">Libre este mes</h3></div>
     <div class="libre">
@@ -267,13 +260,13 @@ nav.tabs .on{color:#9fd0ff;font-weight:600}
       <div><small>Gasto medio</small><b id="st1">—</b></div>
       <div><small>Mayor categoría</small><b id="st2">—</b></div>
       <div><small>Frente al mes anterior</small><b id="st3">—</b></div>
-      <div><small>Sin categoría</small><b id="st4">—</b></div>
+      <div id="st4b" style="cursor:pointer"><small>Sin categoría</small><b id="st4">—</b></div>
     </div>
   </div>
   <div class="card"><div class="ct"><h3 id="dayT">Gasto por día</h3><span class="note" id="dayN"></span></div><div class="fig"><svg id="sDay" role="img" aria-label="Gasto por día"></svg></div></div>
   <div class="two">
     <button class="lnk" data-go="resumen"><svg viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="17" rx="2"/><path d="M8 2v4M16 2v4M3 10h18"/></svg><span><b id="lk1">Resumen del mes</b><small id="lk1s"></small></span>›</button>
-    <button class="lnk" data-go="planes"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="8"/><path d="M12 8v4l3 2"/></svg><span><b>Presupuestos</b><small id="lk2s"></small></span>›</button>
+    <button class="lnk" data-go="suministros"><svg viewBox="0 0 24 24"><path d="M13 3L5 14h6l-1 7 8-11h-6z"/></svg><span><b id="lk2">Suministros</b><small id="lk2s"></small></span>›</button>
   </div>
   <div id="welcome"></div>
 </section>
@@ -311,14 +304,6 @@ nav.tabs .on{color:#9fd0ff;font-weight:600}
   <div id="r-flujo" hidden>
     <div class="card"><div class="ct"><h3 id="fluT">Flujo de caja</h3></div><div class="fig" style="height:380px"><svg id="sFlu" role="img" aria-label="Flujo de ingresos a gastos"></svg></div></div>
   </div>
-</section>
-
-<!-- PLANES -->
-<section class="view" id="v-planes">
-  <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap"><h1>Presupuestos</h1><button class="btn sec" id="plEdit">Editar presupuestos</button></div>
-  <p class="sub">Cuánto queréis gastar al mes en cada categoría y cómo vais</p>
-  <div class="card hl"><div class="libre"><div><div class="note" id="plMes"></div><div class="big" id="plG">—</div><div class="note" id="plS"></div></div><div class="ring" style="width:140px"><svg id="plR" viewBox="0 0 200 200"></svg><div class="ctr"><b id="plP">—</b><small>usado</small></div></div></div></div>
-  <div class="card"><div class="ct"><h3>Por categoría</h3></div><div id="plList"></div></div>
 </section>
 
 <!-- RECURRENTES -->
@@ -363,7 +348,6 @@ nav.tabs .on{color:#9fd0ff;font-weight:600}
   <a href="#inicio" data-v="inicio"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="8"/><path d="M12 4v8h8"/></svg>Inicio</a>
   <a href="#movimientos" data-v="movimientos"><svg viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="M3 10h18"/></svg>Movimientos</a>
   <a href="#resumen" data-v="resumen"><svg viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/></svg>Resumen</a>
-  <a href="#planes" data-v="planes"><svg viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="17" rx="2"/><path d="M8 2v4M16 2v4M3 10h18"/></svg>Presupuestos</a>
   <a href="#recurrentes" data-v="recurrentes"><svg viewBox="0 0 24 24"><path d="M4 12a8 8 0 0 1 14-5l2 2M20 12a8 8 0 0 1-14 5l-2-2"/><path d="M20 4v5h-5M4 20v-5h5"/></svg>Recurrentes</a>
   <a href="#suministros" data-v="suministros"><svg viewBox="0 0 24 24"><path d="M13 3L5 14h6l-1 7 8-11h-6z"/></svg>Suministros</a>
   <a href="#importar" data-v="importar"><svg viewBox="0 0 24 24"><path d="M12 3v12M7 10l5 5 5-5M4 20h16"/></svg>Importar</a>
@@ -584,7 +568,7 @@ function ring(svg,segs,{sel,w=16,track='#223a5c'}={}){
 }
 
 /* ---------- Pantallas ---------- */
-const VIEWS={inicio:'Inicio',movimientos:'Movimientos',resumen:'Resumen',planes:'Presupuestos',recurrentes:'Recurrentes',suministros:'Suministros',importar:'Importar y copias'};
+const VIEWS={inicio:'Inicio',movimientos:'Movimientos',resumen:'Resumen',recurrentes:'Recurrentes',suministros:'Suministros',importar:'Importar y copias'};
 const view=()=>{const v=(location.hash||'#inicio').slice(1);return VIEWS[v]?v:'inicio'};
 function renderHeader(){
   const v=view();$('crumb').innerHTML=v==='inicio'?'<b>Inicio</b>':`Inicio › <b>${esc(VIEWS[v])}</b>`;
@@ -607,7 +591,7 @@ function renderInicio(){
   $('st2').textContent=top?top[0]:'—';
   const pk=prevKeys(k,1)[0],pg=pk?gOf(movsK(pk)):0;const d=pg?(g-pg)/pg*100:null;
   $('st3').innerHTML=d==null?'—':`<span class="${d>0?'up':'dn'}">${d>0?'↑':'↓'} ${Math.abs(Math.round(d))} %</span>`;
-  const np=keys().reduce((a,kk)=>a+months[kk].movs.filter(isPend).length,0);$('st4').textContent=np;$('qaPendT').textContent=np?`Categorizar ${np}`:'Categorizar';
+  const np=keys().reduce((a,kk)=>a+months[kk].movs.filter(isPend).length,0);$('st4').textContent=np;
   // gasto por día
   const dated=l.filter(m=>m.f&&!INC.includes(m.cat));
   if(dated.length){const dn=daysIn(k),v=Array(dn).fill(0);for(const m of dated){const dd=+(m.fr&&mk(m.fr)===k?m.fr:m.f).slice(8,10);if(mk(m.f)===k||mk(m.fr||'')===k)v[dd-1]-=m.imp}
@@ -616,7 +600,7 @@ function renderInicio(){
   else{const ks=keys().filter(x=>x<=k).slice(-12);$('dayT').textContent='Gasto por mes';$('dayN').textContent='El histórico no tiene fechas por día';
     bars($('sDay'),ks.map(x=>({k:x,lab:mShort(x),v:gOf(movsK(x))})),{sel:k})}
   $('lk1').textContent='Resumen de '+MN[+k.slice(5)-1];$('lk1s').textContent=`${eur0.format(g)} gastado · resultado ${eur0.format(lib)}`;
-  const pt=sum(Object.values(planes||{}));$('lk2s').textContent=pt?`${eur0.format(g)} de ${eur0.format(pt)} (${pct(g,pt)} %)`:'Aún sin definir';
+  {const sv=-sum(l.filter(m=>isSup(m)).map(m=>m.imp)),pv=prevKeys(k,6),sa=pv.length?sum(pv.map(x=>-sum(movsK(x).filter(m=>isSup(m)).map(m=>m.imp))))/pv.length:0;$('lk2').textContent='Suministros de '+MN[+k.slice(5)-1];$('lk2s').textContent=`${eur0.format(sv)} luz, gas y agua${sa?' · media '+eur0.format(sa):''}`}
   $('welcome').innerHTML=keys().length?'':'<div class="card"><b>Bienvenido.</b><p class="note" style="font-size:14px">Ve a <a href="#importar">Importar</a> y pulsa <b>Cargar archivo de datos</b> para traer tu histórico y tus reglas.</p></div>';
 }
 const dayLabel=f=>{const d=new Date(f+'T12:00');return cap(d.toLocaleDateString('es-ES',{weekday:'long',day:'numeric',month:'long'}))};
@@ -627,13 +611,14 @@ function renderMovs(){
   const ft={g:m=>!INC.includes(m.cat)&&m.imp<0,i:m=>INC.includes(m.cat),p:isPend,d:m=>m.imp>0&&!INC.includes(m.cat),'':()=>true}[fType];
   const list=base.filter(m=>ft(m)&&(!fCat||m.cat===fCat)&&(!q||norm(m.con+' '+(m.org??'')+' '+m.sub+' '+m.cat+' '+(m.obs||'')).includes(q)));
   const np=movsK(curK()).filter(isPend).length;
-  $('fChips').innerHTML=[['','Todo'],['g','Gastos'],['i','Ingresos'],['p',`Sin categoría (${np})`],['d','Devoluciones']].map(([v,t])=>`<button class="chip${fType===v?' on':''}" data-t="${v}">${esc(t)}</button>`).join('');
+  $('fCat').value=fCat;
+  $('fChips').innerHTML=(fCat?`<button class="chip on" data-clr="1" style="border-color:#ffc27a;color:#ffc27a;background:#3a2a1a">${esc(fCat)} ✕</button>`:'')+[['','Todo'],['g','Gastos'],['i','Ingresos'],['p',`Sin categoría (${np})`],['d','Devoluciones']].map(([v,t])=>`<button class="chip${fType===v?' on':''}" data-t="${v}">${esc(t)}</button>`).join('');
   $('tk1').textContent=list.length;$('tk2').textContent=eur2.format(iOf(list));$('tk3').textContent=eur2.format(gOf(list));
   const byK={};for(const m of list)(byK[m._k]=byK[m._k]||[]).push(m);
   let h='';
-  for(const k of Object.keys(byK).sort().reverse()){const ms=byK[k],all=movsK(k),g=gOf(all),inc=iOf(all),pt=sum(Object.values(planes||{}));
+  for(const k of Object.keys(byK).sort().reverse()){const ms=byK[k],all=movsK(k),g=gOf(all),inc=iOf(all),pk=prevKeys(k,6),avg=pk.length?sum(pk.map(x=>gOf(movsK(x))))/pk.length:0;
     h+=`<div class="ct" style="margin:14px 2px 6px"><b style="font-size:17px">${esc(mLabel(k))}</b><b>${esc(eur2.format(sum(ms.map(m=>m.imp))))}</b></div>`;
-    if(!q)h+=`<div class="msum"><div><b class="up">${esc(eur2.format(g))}</b><small>gastado</small></div><div><b class="dn">${esc(eur2.format(inc))}</b><small>ingresado</small></div><div><b>${pt?esc(eur2.format(Math.abs(pt-g))):'—'}</b><small>${pt?(g<=pt?'por debajo del presupuesto':'por encima del presupuesto'):'sin presupuesto'}</small></div><div><b>${inc?pct(inc-g,inc):0} %</b><small>tasa de ahorro</small></div></div>`;
+    if(!q)h+=`<div class="msum"><div><b class="up">${esc(eur2.format(g))}</b><small>gastado</small></div><div><b class="dn">${esc(eur2.format(inc))}</b><small>ingresado</small></div><div><b class="${g>avg?'up':'dn'}">${avg?(g>avg?'+':'−')+esc(eur2.format(Math.abs(g-avg))):'—'}</b><small>${avg?(g>avg?'sobre lo normal':'bajo lo normal'):'sin comparación'}</small></div><div><b>${inc?pct(inc-g,inc):0} %</b><small>tasa de ahorro</small></div></div>`;
     const byD={};for(const m of ms){const d=m.f?(m.fr&&m.cat==='Ingreso'?m.fr:m.f):'';(byD[d]=byD[d]||[]).push(m)}
     h+='<div class="mlist">';
     for(const d of Object.keys(byD).sort().reverse()){const dm=byD[d].sort((a,b)=>isPend(b)-isPend(a)||a.imp-b.imp);
@@ -711,25 +696,6 @@ function sankey(svg,l){
     o+=`<rect x="${x1}" y="${ys}" width="${nw}" height="${Math.max(1,h)}" fill="${col}" rx="2"/>`;o+=lab(x1+nw+6,ys+Math.min(h/2,14)+4,n,v,'start');ys+=h+pad;my+=h}
   svg.innerHTML=o;
 }
-function renderPlanes(){
-  const k=curK(),l=movsK(k),t=catTot(l),g=gOf(l),P=planes||{},cats=[...new Set([...Object.keys(P),...Object.keys(t)])].filter(c=>c!=='Pendiente de categorizar');
-  const pt=sum(Object.values(P));$('plMes').textContent=mLabel(k);
-  $('plG').textContent=eur0.format(g);$('plS').textContent=pt?`de ${eur0.format(pt)} presupuestados · ${g<=pt?'quedan '+eur0.format(pt-g):'te has pasado '+eur0.format(g-pt)}`:'Pulsa «Editar presupuestos» para fijarlos';
-  const p=pt?g/pt:0;ring($('plR'),[{v:Math.min(p,1),col:p>1?'#ff9b8a':'#4da3ff'},{v:Math.max(0,1-p),col:'transparent'}],{w:20});$('plP').textContent=pt?Math.round(p*100)+' %':'—';
-  const rows=cats.map(c=>({c,v:t[c]||0,b:P[c]||0})).sort((a,b)=>(b.b?1:0)-(a.b?1:0)||b.v-a.v);
-  $('plList').innerHTML=rows.map(r=>{const over=r.b&&r.v>r.b;return`<button class="hb" data-c="${esc(r.c)}"><span class="n">${esc(r.c)}</span><span class="a">${esc(eur0.format(r.v))}<small>${r.b?'de '+esc(eur0.format(r.b)):'sin presupuesto'}</small></span><span class="bar${over?' over':''}"><i style="width:${r.b?Math.min(100,r.v/r.b*100).toFixed(1):0}%"></i></span>${r.b?`<span class="note2 ${over?'up':''}">${over?'Te has pasado '+esc(eur0.format(r.v-r.b)):'Quedan '+esc(eur0.format(r.b-r.v))}</span>`:''}</button>`}).join('')||'<p class="empty">Sin datos.</p>';
-}
-function editPlanes(){
-  const t={};const ks=keys().slice(-6);for(const k of ks)for(const[c,v] of Object.entries(catTot(movsK(k))))t[c]=(t[c]||0)+v/ks.length;
-  const cats=[...new Set([...Object.keys(planes||{}),...Object.keys(t)])].filter(c=>c!=='Pendiente de categorizar'&&(t[c]||0)>=0).sort((a,b)=>(t[b]||0)-(t[a]||0));
-  $('sheet').innerHTML=`<h3>Presupuesto mensual</h3><p class="note">Deja en blanco las categorías sin presupuesto. A la derecha, tu media de los últimos ${ks.length} meses.</p>
-    ${cats.map(c=>`<div class="planin"><span><b>${esc(c)}</b><br><small class="note">media ${esc(eurR.format(t[c]||0))}</small></span><input class="in" inputmode="decimal" data-pc="${esc(c)}" value="${planes[c]?String(planes[c]).replace('.',','):''}" placeholder="—"></div>`).join('')}
-    <div class="acts"><button class="btn sec" id="plAvg">Rellenar con mi media</button></div><div class="acts"><button class="btn sec" id="plX">Cancelar</button><button class="btn" id="plOk">Guardar</button></div>`;
-  $('shade').classList.add('on');
-  $('plAvg').onclick=()=>document.querySelectorAll('[data-pc]').forEach(i=>{const v=t[i.dataset.pc]||0;i.value=v>=1?String(Math.ceil(v/10)*10):''});
-  $('plX').onclick=closeSheet;
-  $('plOk').onclick=async()=>{const n={};document.querySelectorAll('[data-pc]').forEach(i=>{const v=toNum(i.value);if(!isNaN(v)&&v>0)n[i.dataset.pc]=v});planes=n;await persist();closeSheet();renderAll();toast('Presupuestos guardados')};
-}
 function detectRec(){
   const ks=keys().slice(-6),by={};
   for(const k of ks)for(const m of months[k].movs){if(INC.includes(m.cat)||m.imp>=0||isPend(m))continue;const n=norm(m.con);if(!n)continue;const o=by[n]||(by[n]={name:m.con,cat:m.cat,sub:m.sub,ms:{},days:[]});o.ms[k]=(o.ms[k]||0)-m.imp;if(m.f)o.days.push(+m.f.slice(8,10))}
@@ -790,7 +756,7 @@ function renderRules(){renderLotes();
 function refreshLists(){const cs=new Set();for(const k in months)for(const m of months[k].movs)cs.add(m.cat);
   $('fCat').innerHTML='<option value="">Todas las categorías</option>'+[...cs].sort().map(c=>`<option${c===fCat?' selected':''}>${esc(c)}</option>`).join('')}
 function renderView(){const v=view();renderHeader();
-  if(v==='inicio')renderInicio();if(v==='movimientos')renderMovs();if(v==='resumen')renderResumen();if(v==='planes')renderPlanes();if(v==='recurrentes')renderRec();if(v==='suministros')renderSup();if(v==='importar')renderRules()}
+  if(v==='inicio')renderInicio();if(v==='movimientos')renderMovs();if(v==='resumen')renderResumen();if(v==='recurrentes')renderRec();if(v==='suministros')renderSup();if(v==='importar')renderRules()}
 function renderAll(){
   if(yr===null||!keys().includes(curK())&&keys().length)latest();
   rankColors();refreshLists();renderView();
@@ -823,10 +789,10 @@ function openSheet(m,k,isNew,st){
   const sh=$('sheet'),pat=(m.org||m.con||'').toLowerCase().replace(/[*\d]{3,}.*$/,'').replace(/\s+/g,' ').trim().slice(0,30);
   const def=mo?kOf(yr,mo)+'-'+String(Math.min(new Date().getDate(),28)).padStart(2,'0'):new Date().toISOString().slice(0,10);
   const fd=d=>d?new Date(d+'T12:00').toLocaleDateString('es-ES',{day:'numeric',month:'long',year:'numeric'}):'';
-  sh.innerHTML=isNew?`<h3>Añadir movimiento</h3><p class="note">Para gastos en efectivo o que no salen en el banco.</p>`:
+  sh.innerHTML=(isNew?`<h3>Añadir movimiento</h3><p class="note">Para gastos en efectivo o que no salen en el banco.</p>`:
   `<div style="display:flex;justify-content:space-between;gap:12px;align-items:baseline"><h3 style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${esc(m.con)}</h3><b style="font-size:24px;white-space:nowrap" class="${m.imp>0?'pos':''}">${esc(eurR.format(m.imp))}</b></div>
   <p class="note" style="margin:4px 0 0">${esc(fd(m.fr||m.f)||'Sin fecha (histórico)')}${m.fr?' · cuenta en '+esc(mLabel(mk(m.f)).toLowerCase()):''}</p>
-  ${origen(m)?`<div class="card" style="margin:10px 0 0;padding:10px 12px;background:var(--bg)"><small class="note">Lo que pone el banco</small><div style="font-weight:600;overflow-wrap:anywhere">${esc(origen(m))}</div></div>`:''}
+  ${origen(m)?`<div class="card" style="margin:10px 0 0;padding:10px 12px;background:var(--bg)"><small class="note">Lo que pone el banco</small><div style="font-weight:600;overflow-wrap:anywhere">${esc(origen(m))}</div></div>`:''}`)+`
   ${isNew?`<div class="row2"><div><label for="eF">Fecha</label><input class="in" id="eF" type="date" value="${def}"></div><div><label for="eI">Importe (gasto en negativo)</label><input class="in" id="eI" inputmode="decimal" placeholder="-25,50"></div></div>`:''}
   <label for="eC">Categoría</label><select class="in" id="eC"></select><input class="in" id="eCn" placeholder="Nombre de la nueva categoría" style="margin-top:6px" hidden>
   <label for="eS">Subcategoría</label><select class="in" id="eS"></select><input class="in" id="eSn" placeholder="Nombre de la nueva subcategoría" style="margin-top:6px" hidden>
@@ -972,21 +938,19 @@ const goCat=c=>{fCat=c;fType='';$('q').value='';location.hash='movimientos'};
 $('rG').addEventListener('click',e=>{const p=e.target.closest('[data-c]');if(p)goCat(p.dataset.c)});
 $('sFlu').addEventListener('click',e=>{const p=e.target.closest('[data-c]');if(p)goCat(p.dataset.c)});
 $('norm').addEventListener('click',e=>{const b=e.target.closest('[data-c]');if(b)goCat(b.dataset.c)});
-$('plList').addEventListener('click',e=>{const b=e.target.closest('[data-c]');if(b)goCat(b.dataset.c)});
 $('com').addEventListener('click',e=>{const b=e.target.closest('[data-q]');if(b){fCat='';fType='';$('q').value=b.dataset.q;location.hash='movimientos'}});
 $('rTabs').addEventListener('click',e=>{const b=e.target.closest('[data-r]');if(b){rTab=b.dataset.r;renderResumen()}});
 $('comScope').addEventListener('click',e=>{const b=e.target.closest('[data-s]');if(b){comScope=b.dataset.s;renderResumen()}});
 $('supSeg').addEventListener('click',e=>{const b=e.target.closest('[data-s]');if(b){supSel=b.dataset.s;renderSup()}});
-$('fChips').addEventListener('click',e=>{const b=e.target.closest('[data-t]');if(b){fType=b.dataset.t;renderMovs()}});
+$('fChips').addEventListener('click',e=>{if(e.target.closest('[data-clr]')){fCat='';renderMovs();return}const b=e.target.closest('[data-t]');if(b){fType=b.dataset.t;renderMovs()}});
 $('fCat').addEventListener('change',()=>{fCat=$('fCat').value;renderMovs()});
 $('q').addEventListener('input',renderMovs);
 const openMov=e=>{const b=e.target.closest('[data-id]');if(!b)return;const k=b.dataset.k,m=months[k]?.movs.find(x=>x.id===b.dataset.id);if(m)openSheet({...m},k)};
 ['movs','supMovs'].forEach(i=>$(i).addEventListener('click',openMov));
 $('prev-imp').addEventListener('click',e=>{const b=e.target.closest('[data-sid]');if(!b)return;const m=staged.movs.find(x=>x.id===b.dataset.sid);if(m)openSheet({...m},null,false,true)});
-$('addMov').onclick=$('qaAdd').onclick=()=>openSheet({con:'',cat:'',sub:''},null,true);
-$('qaPend').onclick=()=>{fType='p';fCat='';$('q').value='';location.hash='movimientos'};
-$('csvBtn').onclick=$('csvBtn2').onclick=$('qaCsv').onclick=exportCSV;
-$('plEdit').onclick=editPlanes;
+$('st4b').onclick=()=>{fType='p';fCat='';$('q').value='';location.hash='movimientos'};
+$('addMov').onclick=()=>openSheet({con:'',cat:'',sub:''},null,true);
+$('csvBtn').onclick=$('csvBtn2').onclick=exportCSV;
 {const nt=document.querySelector('nav.tabs'),nf=$('navfade');const upd=()=>{nf.style.opacity=nt.scrollLeft+nt.clientWidth>=nt.scrollWidth-4?0:1};nt.addEventListener('scroll',upd,{passive:true});addEventListener('resize',upd);setTimeout(upd,0)}
 document.querySelectorAll('[data-go]').forEach(b=>b.onclick=()=>{location.hash=b.dataset.go});
 $('rules').addEventListener('click',async e=>{const b=e.target.closest('[data-delrule]');if(!b)return;userRules.splice(+b.dataset.delrule,1);await persist();renderRules();toast('Regla borrada')});
