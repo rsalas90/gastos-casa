@@ -266,7 +266,7 @@ nav.tabs .on{color:#9fd0ff;font-weight:600}
 <!-- INICIO -->
 <section class="view on" id="v-inicio">
   <div class="card hl">
-    <div class="ct"><h3 id="libT">Libre este mes</h3></div>
+    <div class="ct"><h3 id="libT">Balance del mes</h3></div>
     <div class="libre">
       <div><div class="big" id="libre">—</div><div class="note" id="libSub"></div></div>
       <div class="io"><div><span><i class="dot" style="background:var(--g2)"></i>Ingresos</span><b id="ingT">—</b></div><div><span><i class="dot" style="background:var(--red)"></i>Gastos</span><b id="gasT">—</b></div></div>
@@ -597,7 +597,7 @@ function renderHeader(){
 }
 function renderInicio(){
   const k=curK(),l=movsK(k),g=gOf(l),inc=iOf(l),lib=inc-g,pend=l.filter(isPend).length+0;
-  $('libT').textContent='Libre en '+mLabel(k).toLowerCase();
+  $('libT').textContent='Balance de '+mLabel(k).toLowerCase();
   $('libre').textContent=eur2.format(lib);$('libre').className='big'+(lib<0?' up':'');
   $('libSub').textContent=inc?`de tus ${eur2.format(inc)} de ingresos`:'Sin ingresos este mes';
   $('ingT').textContent=eur2.format(inc);$('gasT').textContent=eur2.format(g);
@@ -784,7 +784,7 @@ function renderAll(){
   const ks=keys(),n=sum(ks.map(k=>months[k].movs.length));
   $('histNote').textContent=ks.length?`${n} movimientos guardados, de ${mLabel(ks[0])} a ${mLabel(ks[ks.length-1])}.${reglas?'':' Aún no has cargado tus reglas.'}`:'Todavía no hay datos. Carga tu archivo gastos_casa_datos.json.';
 }
-const ro=new ResizeObserver(()=>{const v=view();if(v==='inicio')renderInicio();if(v==='resumen')renderResumen();if(v==='suministros')renderSup()});
+const ro=new ResizeObserver(()=>{if(yr==null||mo==null)return;const v=view();if(v==='inicio')renderInicio();if(v==='resumen')renderResumen();if(v==='suministros')renderSup()});
 ['sDay','sCmp','sFlu','sSup'].forEach(i=>ro.observe($(i)));
 
 /* ---------- Selector de periodo ---------- */
