@@ -543,7 +543,7 @@ const gOf=l=>-sum(l.filter(m=>!INC.includes(m.cat)).map(m=>m.imp));
 const iOf=l=>sum(l.filter(m=>INC.includes(m.cat)).map(m=>m.imp));
 const catTot=l=>{const t={};for(const m of l){if(INC.includes(m.cat))continue;t[m.cat]=(t[m.cat]||0)-m.imp}return t};
 const prevKeys=(k,n)=>{const ks=keys(),i=ks.indexOf(k);return ks.slice(Math.max(0,i-n),Math.max(0,i))};
-function latest(){const ks=keys();if(!ks.length){const d=new Date();yr=d.getFullYear();mo=d.getMonth()+1;return}const l=ks[ks.length-1];yr=+l.slice(0,4);mo=+l.slice(5)}
+function latest(){const ks=keys();if(!ks.length){const d=new Date();yr=d.getFullYear();mo=d.getMonth()+1;return}const wg=ks.filter(k=>months[k].movs.some(m=>!INC.includes(m.cat)));const l=(wg.length?wg:ks)[(wg.length?wg:ks).length-1];yr=+l.slice(0,4);mo=+l.slice(5)}
 const daysIn=k=>new Date(+k.slice(0,4),+k.slice(5),0).getDate();
 const isSup=(m,s)=>(m.cat==='Hogar'||m.cat==='Suministros')&&SUP.includes(m.sub)&&(!s||m.sub===s);
 const findDupsSafe=()=>{try{return findDups()}catch(_){return[]}};
@@ -792,7 +792,7 @@ function openPeriod(){
   const ys=years();if(!ys.length)return;let y=yr;
   const draw=()=>{$('sheet').innerHTML=`<h3>Elige el mes</h3><div class="chips" style="margin-top:10px">${ys.map(x=>`<button class="chip${x===y?' on':''}" data-y="${x}">${x}</button>`).join('')}</div>
     <div class="mgrid">${MN.map((n,i)=>`<button data-m="${i+1}"${months[kOf(y,i+1)]?.movs.length?'':' disabled'}${y===yr&&mo===i+1?' class="on"':''}>${cap(n.slice(0,3))}</button>`).join('')}</div>
-    <div class="acts"><button class="btn" id="pLast">Último mes</button></div>`};
+    <div class="acts"><button class="btn" id="pLast">Último mes con gastos</button></div>`};
   draw();$('shade').classList.add('on');
   $('sheet').onclick=e=>{const b=e.target.closest('button');if(!b)return;
     if(b.dataset.y){y=+b.dataset.y;draw();return}
