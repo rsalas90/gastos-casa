@@ -20,7 +20,7 @@
    PICTURE: the "Libre este mes" card with its progress bar, rings, flow diagram
    COLOUR and TYPE: #0b1626 ground, white cards, green #2a6fdb, red only for spend; Inter
    LAYOUT: sidebar on desktop, bottom tabs on phone, one content column up to 980px */
-:root{color-scheme:dark;--bg:#0b1626;--card:#12233a;--line:#223a5c;--ink:#e8f0fb;--mut:#8ea3c0;--g:#2a6fdb;--g2:#9fd0ff;--gl:#183052;--red:#ff9b8a;--or:#ffc27a;--side:#0d1b2f}
+:root{color-scheme:dark;--bg:#0b1626;--card:#12233a;--line:#223a5c;--ink:#e8f0fb;--mut:#8ea3c0;--g:#2a6fdb;--g2:#9fd0ff;--gl:#183052;--red:#ff9b8a;--or:#ffc27a;--warn:#ffc27a;--side:#0d1b2f}
 :root[data-theme=dark]{color-scheme:light}
 *{box-sizing:border-box;min-width:0}
 [hidden]{display:none!important}
@@ -346,7 +346,8 @@ nav.tabs .on{color:#9fd0ff;font-weight:600}
 <section class="view" id="v-importar">
   <h1>Importar y copias</h1>
   <h2>Importar del BBVA</h2>
-  <ol class="how"><li><b>Informe de gastos, ingresos y movimientos</b> (Excel)</li><li><b>Bizum</b>, <b>Traspasos</b> y <b>Transferencias</b></li></ol>
+  <p class="note" style="font-size:14px;margin:4px 0 6px">Elige <b>una</b> de las dos formas cada mes:</p>
+  <ol class="how"><li><b>Un solo archivo:</b> el extracto de la cuenta («Últimos movimientos») y, si la usáis, el de la <b>tarjeta de crédito</b>. La app pone la categoría aprendiendo de lo que ya tienes; lo nuevo sale «sin categoría».</li><li><b>Cuatro archivos de «Mi día a día»:</b> el informe de gastos e ingresos más <b>Bizum</b>, <b>Traspasos</b> y <b>Transferencias</b>. Vienen ya categorizados por el banco.</li></ol>
   <label class="drop"><b>Elige los archivos</b>Puedes seleccionar los cuatro a la vez. Lo repetido se ignora.<input type="file" id="files" multiple accept=".xlsx,.xls,.csv"></label>
   <div id="prev-imp"></div>
   <div id="lotesC"></div>
@@ -477,8 +478,44 @@ function procDet(r){
     const d=new Date(f+'T12:00:00');if(d.getDate()>=C.ing.dia){fr=f;f=new Date(d.getFullYear(),d.getMonth()+1,1,12).toISOString().slice(0,10)}}
   for(const[re,v] of C.d1) if(re.test(mv)) [cat,sub,c1]=v;
   if(!c1) for(const[re,v] of C.d2) if(re.test(mv)) [cat,sub,c1]=v;
+  if(!c1&&LEARN){const L=learned(mv.replace(/^enviado:\s*|^recibido:\s*/i,''));if(L&&!(r.imp>0&&Math.abs(r.imp)>100&&L[0]!=='Ingreso')){[cat,sub,c1]=L}}
   if(!c1) c1=mv.charAt(0).toUpperCase()+mv.slice(1).toLowerCase();
   return finish({f,cat,sub,con:c1,imp:r.imp,org:mv,tipo:String(r.tipo||'').trim(),obs:String(r.obs||'').trim(),src:norm(r.tipo).includes('bizum')?'bizum':norm(r.tipo).includes('traspaso')?'traspaso':'transferencia',...(fr?{fr}:{})});
+}
+
+/* ---------- Aprender de lo ya clasificado (para el extracto en bruto) ---------- */
+const STOPW=new Set(['www','com','es','pago','con','tarjeta','enviado','adeudo','cargo','spain','madrid','valdebebas','valdevebas','moraleja','castellana','sanchinarro','las','los','del','the','sl','sa','slu','sau','cc']);
+const firstW=t=>{const w=norm(t).replace(/[^a-z0-9ñ ]/g,' ').split(/\s+/).filter(x=>x.length>=2&&!/^\d+$/.test(x)&&!STOPW.has(x));return w[0]||null};
+let LEARN={c1:{},w:{}};
+function buildLearn(){const c1={},w={},add=(o,k,v)=>{if(!k)return;const e=o[k]||(o[k]={});e[v]=(e[v]||0)+1};
+  for(const k in months)for(const m of months[k].movs){if(isPend(m)||INC.includes(m.cat)||m.imp>0)continue;const v=m.cat+'|'+m.sub+'|'+m.con;
+    add(c1,norm(m.con),v);add(w,firstW(m.con),v);if(m.org&&m.src!=='hist')add(w,firstW(m.org),v)}
+  for(const r of userRules)add(w,firstW(r.p),r.cat+'|'+r.sub+'|'+(r.con||r.p));
+  LEARN={c1,w}}
+const best=o=>o?Object.entries(o).sort((a,b)=>b[1]-a[1])[0][0].split('|'):null;
+const patName=t=>{for(const[re,n] of C.pat) if(re.test(t)) return n;return null};
+function learned(txt){const n=patName(txt);if(n&&LEARN.c1[norm(n)])return best(LEARN.c1[norm(n)]);return best(LEARN.w[firstW(txt)])}
+const capT=t=>{t=String(t||'').trim();return t.charAt(0).toUpperCase()+t.slice(1).toLowerCase()};
+const ADEU=[[/electricidad|iberdrola|endesa|repsol.*(luz|electric)/i,'Hogar','Luz'],[/canal de isabel|canal isabel|\bagua\b/i,'Hogar','Agua'],[/\bgas\b|naturgy|pull energy/i,'Hogar','Gas'],[/seguridad social|tgss/i,'Administraciones públicas','Seguridad social'],[/\bibi\b|ayuntamiento|basura/i,'Hogar','IBI y basuras'],[/comunidad de prop/i,'Hogar','Comunidad']];
+const CREDIT=/liquidaci[oó]n.*tarjeta|tarjeta de cr[eé]dito|tarj\.? ?cr[eé]d|recibo mes anterior|adeudo mensual de tarjeta/i;
+// Una fila del extracto de cuenta en bruto («Últimos movimientos»)
+function procRaw(r){
+  const T=String(r.con||'').trim(),M=String(r.mov||'').trim();
+  if(CREDIT.test(T+' '+M))return null;
+  if(/^pago con tarjeta/i.test(M)||/^compra/i.test(T))return procCardRow({f:r.f,con:T,imp:r.imp,tipo:'Pago con tarjeta'});
+  if(/ret\.? ?efectivo|cajero/i.test(T))return finish({f:r.f,cat:'Efectivo y servicios bancarios',sub:'Retirada de efectivo',con:'Cajero',imp:r.imp,org:T,tipo:'Retirada de efectivo',obs:'',src:'cajero'});
+  if(/bizum|transferencia|traspaso/i.test(T))return procDet({f:r.f,imp:r.imp,mov:M,tipo:T,obs:r.obs});
+  const clean=capT(M.replace(/^n\s*\d+\s*/i,'').replace(/adeudo n[ºo°]?\s*\d+/i,'').replace(/\s{2,}.*$/,''))||capT(T);
+  let cat='Pendiente de categorizar',sub='Sin revisar',c1=patName(M)||clean;
+  const a=ADEU.find(([re])=>re.test(T+' '+M+' '+(r.obs||'')));
+  if(a){cat=a[1];sub=a[2]}else{const L=learned(M)||learned(T);if(L){[cat,sub]=L;c1=patName(M)||L[2]||clean}}
+  return finish({f:r.f,cat,sub,con:c1,imp:r.imp,org:M||T,tipo:T,obs:String(r.obs||'').trim(),src:'recibo'});
+}
+// Una compra con tarjeta (del extracto de cuenta o del de la tarjeta de crédito)
+function procCardRow(r){
+  const T=String(r.con||'').trim();let cat='Pendiente de categorizar',sub='Sin revisar',c1=patName(T)||capT(T.replace(/\s{2,}.*$/,''));
+  const L=learned(T);if(L){[cat,sub]=L;c1=patName(T)||L[2]||c1}
+  return finish({f:r.f,cat,sub,con:c1,imp:r.imp,org:T,tipo:r.tipo,obs:'Pago con tarjeta',src:r.tipo==='Tarjeta de crédito'?'credito':'tarjeta'});
 }
 
 /* ---------- Lectura de los Excel del BBVA ---------- */
@@ -508,6 +545,21 @@ async function readFile(file){
       const imp=toNum(r[ix('importe')]);if(isNaN(imp))continue;
       const m=procMain({f,cat:String(r[ix('categoria')]).trim(),sub:String(r[ix('subcategoria')]).trim(),imp,con:r[ix('concepto')],obs:r[ix('observaciones')]});
       if(m) out.push(m); else{skipped++;excl.push({f,imp,con:String(r[ix('concepto')]).trim(),obs:String(r[ix('observaciones')]).trim()})}}
+  }else if((h=find(['fecha','concepto','movimiento','importe']))>=0&&(rows[h].map(norm).includes('disponible')||rows.slice(h+1).some(r=>/^pago con tarjeta/i.test(String(r[rows[h].map(norm).indexOf('movimiento')]||''))))){
+    kind='Extracto de cuenta';const H=rows[h].map(norm),ix=n=>H.indexOf(n);
+    for(let i=h+1;i<rows.length;i++){const r=rows[i];const f=toDate(r[ix('fecha')]);if(!f)continue;
+      const imp=toNum(r[ix('importe')]);if(isNaN(imp))continue;
+      const con=String(r[ix('concepto')]).trim(),mov=String(r[ix('movimiento')]).trim(),obs=String(r[ix('observaciones')]??'').trim();
+      const m=procRaw({f,con,mov,imp,obs});
+      if(m) out.push(m); else{skipped++;excl.push({f,imp,con:con+(mov?' · '+mov:''),obs})}}
+    out.forEach(m=>m.via='cuenta');
+  }else if((h=rows.findIndex(r=>{const n=r.map(norm);return n.includes('importe')&&n.some(x=>x.startsWith('fecha'))&&n.some(x=>/^(concepto|comercio|descripcion|establecimiento)/.test(x))&&!n.includes('movimiento')&&!n.includes('subcategoria')}))>=0){
+    kind='Tarjeta de crédito';const H=rows[h].map(norm),ix=n=>H.findIndex(x=>x.startsWith(n));
+    const cI=['concepto','comercio','descripcion','establecimiento'].map(ix).find(i=>i>=0),fI=ix('fecha'),iI=H.indexOf('importe');
+    const raw=[];for(let i=h+1;i<rows.length;i++){const r=rows[i];const f=toDate(r[fI]);if(!f)continue;const imp=toNum(r[iI]);if(isNaN(imp))continue;raw.push({f,imp,con:String(r[cI]).trim()})}
+    const inv=raw.filter(x=>x.imp>0).length>raw.length/2;// algunos extractos de tarjeta dan las compras en positivo
+    for(const x of raw){if(CREDIT.test(x.con)){skipped++;excl.push({f:x.f,imp:x.imp,con:x.con,obs:''});continue}const m=procCardRow({f:x.f,con:x.con,imp:inv?-x.imp:x.imp,tipo:'Tarjeta de crédito'});if(m)out.push(m);else skipped++}
+    out.forEach(m=>m.via='cuenta');
   }else{
     h=find(['fecha','concepto','movimiento','importe']);
     if(h<0) throw new Error('No reconozco este archivo');
@@ -756,7 +808,7 @@ function renderSup(){
   $('supSeg').querySelectorAll('button').forEach(b=>b.classList.toggle('on',b.dataset.s===supSel));
 }
 function findDups(){const dets=keys().flatMap(k=>months[k].movs.filter(m=>DET.includes(m.src)));const out=[];
-  for(const k of keys())for(const m of months[k].movs){if(m.src!=='tarjeta'||m.man)continue;const looks=TRF.test((m.org||'')+' '+(m.obs||'')+' '+(m.sub||''))||!m.obs;if(!looks)continue;const d=dets.find(d=>isDupOf(m,d));if(d)out.push({m,k,d})}return out}
+  for(const k of keys())for(const m of months[k].movs){if(m.src!=='tarjeta'||m.man||m.via==='cuenta')continue;const looks=TRF.test((m.org||'')+' '+(m.obs||'')+' '+(m.sub||''))||!m.obs;if(!looks)continue;const d=dets.find(d=>isDupOf(m,d));if(d)out.push({m,k,d})}return out}
 function renderLotes(){
   const L=lotes.filter(l=>keys().some(k=>months[k].movs.some(m=>m.lote===l.id))).slice(0,6);
   const D=findDups();
@@ -867,22 +919,30 @@ document.addEventListener('keydown',e=>{if(e.key==='Escape')closeSheet()});
 $('files').addEventListener('change',async e=>{
   const fs=[...e.target.files];if(!fs.length)return;
   $('prev-imp').innerHTML='<p class="note">Leyendo archivos…</p>';
+  buildLearn();
   const res=[];for(const f of fs){try{res.push(await readFile(f))}catch(err){res.push({name:f.name,err:err.message||'Error al leer'})}}
   const ids=allIds(),movs=[],seen=new Set(),histM=new Set(Object.keys(months).filter(k=>months[k].movs.some(m=>m.src==='hist')));let dup=0,enHist=0;
-  for(const r of res) for(const m of r.movs||[]){if(ids.has(m.id)||seen.has(m.id)){dup++;continue}if(histM.has(mk(m.f))){enHist++;continue}seen.add(m.id);movs.push(m)}
+  const viaOf=m=>m.via||(['tarjeta','bizum','transferencia','traspaso'].includes(m.src)?'informe':null);
+  const usedVia={};for(const k in months)for(const m of months[k].movs){const v=viaOf(m);if(v)(usedVia[k]=usedVia[k]||new Set()).add(v)}
+  const modes=new Set(res.flatMap(r=>(r.movs||[]).map(m=>m.via||'informe')));let otro=0;
+  if(modes.size>1){$('prev-imp').innerHTML='<div class="card"><b>Has elegido archivos de los dos métodos a la vez.</b><p class="note">Sube o el extracto de cuenta (y el de la tarjeta de crédito), o los cuatro archivos de «Mi día a día», pero no los dos: los movimientos saldrían repetidos.</p></div>';e.target.value='';return}
+  for(const r of res) for(const m of r.movs||[]){if(ids.has(m.id)||seen.has(m.id)){dup++;continue}if(histM.has(mk(m.f))){enHist++;continue}
+    const u=usedVia[mk(m.f)];if(u&&[...u].some(v=>v!==(m.via||'informe'))){otro++;continue}seen.add(m.id);movs.push(m)}
   const dets=[...movs.filter(m=>DET.includes(m.src)),...keys().flatMap(k=>months[k].movs.filter(m=>DET.includes(m.src)))],cruz=[];
-  for(const m of [...movs]) if(m.src==='tarjeta'){const d=dets.find(d=>isDupOf(m,d));if(d){movs.splice(movs.indexOf(m),1);cruz.push(m)}}
+  for(const m of [...movs]) if(m.src==='tarjeta'&&m.via!=='cuenta'){const d=dets.find(d=>isDupOf(m,d));if(d){movs.splice(movs.indexOf(m),1);cruz.push(m)}}
   const kinds=res.map(r=>r.kind);
-  staged={res,movs,dup,enHist,cruz,falta:['Informe general','Bizum','Traspasos','Transferencias'].filter(k=>!kinds.includes(k))};renderStaged();e.target.value='';
+  const raw=kinds.includes('Extracto de cuenta')||kinds.includes('Tarjeta de crédito');
+  staged={res,movs,dup,enHist,cruz,otro,raw,falta:raw?(kinds.includes('Extracto de cuenta')?[]:['Extracto de cuenta']):['Informe general','Bizum','Traspasos','Transferencias'].filter(k=>!kinds.includes(k))};renderStaged();e.target.value='';
 });
 function renderStaged(){
   if(!staged){$('prev-imp').innerHTML='';return}
-  const{res,movs,dup,enHist,cruz,falta}=staged,pend=movs.filter(isPend).length,byM={};
+  const{res,movs,dup,enHist,cruz,otro,raw,falta}=staged,pend=movs.filter(isPend).length,byM={};
   movs.forEach(m=>{(byM[mk(m.f)]=byM[mk(m.f)]||[]).push(m)});
   $('prev-imp').innerHTML=`<div class="card">${res.map(r=>`<div>${r.err?'⚠︎ ':''}<b>${esc(r.kind||r.name)}</b> <span class="note">${r.err?esc(r.err):`${r.movs.length} movimientos${r.skipped?` · ${r.skipped} descartados (vienen en sus propios archivos o son el cargo de la tarjeta)`:''}`}</span></div>`).join('')}
     ${(()=>{const ex=[...res.flatMap(r=>r.excl||[]),...cruz];return ex.length?`<details style="margin-top:8px"><summary class="note" style="cursor:pointer">Quitados del informe general: ${ex.length} (Bizum, transferencias y traspasos se toman de sus propios archivos, que traen el concepto; el cargo mensual de la tarjeta se quita para no contarlo dos veces) · ver</summary><div style="margin-top:6px">${ex.sort((a,b)=>a.f.localeCompare(b.f)).map(x=>`<div class="note" style="display:flex;justify-content:space-between;gap:8px;padding:3px 0;border-bottom:1px solid var(--line)"><span style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${esc(x.f.slice(8,10)+'/'+x.f.slice(5,7)+' · '+(x.org||x.con)+(x.obs?' · '+x.obs:''))}</span><b style="white-space:nowrap">${esc(eurR.format(x.imp))}</b></div>`).join('')}</div></details>`:''})()}
+    ${raw&&!res.some(r=>r.kind==='Tarjeta de crédito')?`<p class="note">Si pagáis con tarjeta de crédito, sube también su extracto para no perder esas compras.</p>`:''}
     ${falta.length?`<p class="note" style="color:var(--warn)">Falta: ${esc(falta.join(', '))}. Puedes guardar ahora y subirlo después; no se duplicará nada.</p>`:''}
-    <p style="margin:10px 0 0"><b>${movs.length} nuevos</b>${dup?` · ${dup} ya estaban guardados`:''}${enHist?` · ${enHist} no se importan porque son de meses que ya tienes en el histórico`:''}${pend?` · <span style="color:var(--warn)">${pend} sin categoría (tócalos para asignarla)</span>`:''}</p></div>
+    <p style="margin:10px 0 0"><b>${movs.length} nuevos</b>${dup?` · ${dup} ya estaban guardados`:''}${enHist?` · ${enHist} no se importan porque son de meses que ya tienes en el histórico`:''}${otro?` · ${otro} no se importan porque ese mes ya lo importaste con el otro método`:''}${pend?` · <span style="color:var(--warn)">${pend} sin categoría (tócalos para asignarla)</span>`:''}</p></div>
     ${Object.keys(byM).sort().map(k=>`<h2>${esc(mLabel(k))}</h2><div class="card" style="padding:2px 12px">`+byM[k].sort((a,b)=>isPend(b)-isPend(a)).map(m=>`<button class="mov${isPend(m)?' p':''}" data-sid="${esc(m.id)}">${icon(m.cat)}<span class="c">${esc(m.con)}</span><span class="a${m.imp>0?' pos':''}">${esc(eurR.format(m.imp))}</span><small>${esc((m.fr||m.f).slice(8,10)+'/'+(m.fr||m.f).slice(5,7)+' · '+(isPend(m)?(m.tipo||'')+(m.obs||m.org?' · '+(m.obs||m.org):''):m.cat+' › '+m.sub+(m.tipo?' · '+m.tipo:'')))}</small></button>`).join('')+'</div>').join('')}
     <div class="acts"><button class="btn sec" id="impX">Descartar</button><button class="btn" id="impOk"${movs.length?'':' disabled'}>Guardar ${movs.length}</button></div>`;
   $('impX').onclick=()=>{staged=null;renderStaged()};
