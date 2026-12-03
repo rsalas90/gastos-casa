@@ -1,5 +1,5 @@
 // Guarda la app para que funcione sin conexión. Sube VERSION al cambiar index.html.
-const VERSION = 'gastos-v18';
+const VERSION = 'gastos-v19';
 const SHELL = ['./', './index.html', './manifest.webmanifest', './icon.svg', './icon-192.png',
   'https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js'];
 self.addEventListener('install', e => e.waitUntil(caches.open(VERSION).then(c => c.addAll(SHELL)).then(() => self.skipWaiting())));

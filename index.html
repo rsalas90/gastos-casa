@@ -960,7 +960,7 @@ function renderStaged(){
 async function saveFile(name,text,mime,title){
   try{if(window.claude){const dl=await window.claude.use('downloads');if(dl){await dl.save({filename:name,data:text});toast('Archivo guardado');return}}}catch(e){if(e&&e.code){toast('No se pudo guardar el archivo');return}}
   const blob=new Blob([text],{type:mime}),file=new File([blob],name,{type:mime});
-  try{if(navigator.canShare&&navigator.canShare({files:[file]})){await navigator.share({files:[file],title});return}}catch(e){if(e.name==='AbortError')return}
+  try{if(navigator.canShare&&navigator.canShare({files:[file]})){await navigator.share({files:[file]});return}}catch(e){if(e.name==='AbortError')return}
   try{const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=name;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),4000);toast('Archivo descargado')}catch(_){toast('Este navegador no permite descargar aquí')}
 }
 $('expBtn').onclick=()=>saveFile(`gastos_casa_datos_${new Date().toISOString().slice(0,10)}.json`,JSON.stringify(snapshot()),'application/json','Copia de Gastos de casa');
