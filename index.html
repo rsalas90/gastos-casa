@@ -23,6 +23,8 @@
 :root{color-scheme:light dark;--bg:light-dark(#eef2f4,#11191e);--card:light-dark(#ffffff,#1a252c);--ink:light-dark(#3a4858,#e2eaee);--mut:light-dark(#76838f,#93a3ad);--line:light-dark(#dbe3e8,#2a3841);--blue:light-dark(#4a9ea6,#5fb8c0);--aqua:light-dark(#bfe6ec,#1f3c42);--slate:light-dark(#4b5b6e,#2a3a49);--teal:light-dark(#2f7f87,#8fd6dd);--rose:light-dark(#d6336c,#ff7ea6);--rosebg:light-dark(#fde4ec,#3b1a27);--amber:light-dark(#c77700,#ffb547);--red:light-dark(#d14848,#ff7070);--ok:light-dark(#2e8a5f,#62d39d);--c-in:var(--blue);--c-an:var(--blue);--c-rg:var(--rose);--c-tn:var(--blue);--c-az:var(--blue);--c-md:var(--blue);--c-dr:var(--blue);--sh:0 1px 3px #3a48581a}
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
 *{box-sizing:border-box;min-width:0}[hidden]{display:none!important}
+html,body,button,a,label,select,input,summary,.cal button{touch-action:manipulation}
+button,a,label,summary{-webkit-tap-highlight-color:transparent}
 body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 "Cabin",system-ui,sans-serif;overflow-x:clip}
 h1,h2,h3{line-height:1.1;text-wrap:balance;margin:0}
 .band{padding:clamp(20px,3vw,40px) max(5vw,16px);max-width:1240px;margin:0 auto}
