@@ -205,14 +205,21 @@ td.n{text-align:right;white-space:nowrap;font-variant-numeric:tabular-nums}
 .cal button.fert{background:var(--aqua);color:var(--teal)}
 .cal button.ov{box-shadow:inset 0 -4px 0 var(--teal)}
 .calh{display:flex;align-items:center;justify-content:space-between;gap:8px}
-.calh strong{font-size:18px;display:inline-block}.calh strong::first-letter{text-transform:uppercase}
+.calsel{display:flex;gap:6px;flex:1;justify-content:center}.calsel select{width:auto;font-weight:700;padding:8px 10px}
+.calh .btn{min-width:44px;padding:10px 12px}
+.past{margin-top:16px;display:grid;gap:10px}.past .row{grid-template-columns:minmax(0,1.6fr) minmax(0,1fr)}
 </style>
 <section data-v="regla" class="band">
   <div class="h"><div class="hh"><span class="hi" style="--c:var(--c-rg)"><svg class="ic"><use href="#i-drop"/></svg></span><div><h2>Regla</h2><p class="sub">Toca los días en los que tienes la regla. La app calcula tu ciclo y la próxima fecha.</p></div></div><button class="btn rose" id="rgToday" type="button">Hoy tengo la regla</button></div>
   <div class="two">
     <div>
-      <div class="calh"><button class="btn ghost" id="calPrev" type="button" aria-label="Mes anterior">‹</button><strong id="calTitle"></strong><button class="btn ghost" id="calNext" type="button" aria-label="Mes siguiente">›</button></div>
+      <div class="calh"><button class="btn ghost" id="calPrev" type="button" aria-label="Mes anterior">‹</button><span class="calsel"><select id="calMes" aria-label="Mes"></select><select id="calAno" aria-label="Año"></select></span><button class="btn ghost" id="calNext" type="button" aria-label="Mes siguiente">›</button></div>
       <div class="cal" id="cal"></div>
+      <div class="card past">
+        <h3 class="bar" style="background:var(--rose)"><svg class="ic"><use href="#i-drop"/></svg>Añadir una regla pasada</h3>
+        <div class="row"><label>Primer día<input type="date" id="pastIni"></label><label>Días que duró<input type="number" id="pastDias" min="1" max="12" value="5" inputmode="numeric"></label></div>
+        <button class="btn rose" id="pastAdd" type="button">Añadir regla</button>
+      </div>
       <div class="legend"><span><i style="background:var(--rose)"></i>Regla</span><span><i style="background:var(--rosebg);outline:1px solid var(--rose)"></i>Prevista</span><span><i style="background:var(--aqua);outline:1px solid var(--teal)"></i>Días fértiles</span><span><i style="background:var(--teal);border-radius:2px;height:4px"></i>Ovulación estimada</span></div>
       <p class="note">Predicción calculada solo con tu historial: cuantos más ciclos apuntes, más precisa. Es orientativa y no sirve como método anticonceptivo.</p>
     </div>
@@ -460,7 +467,9 @@ let calM=new Date();calM.setDate(1);
 function renderRegla(){
   const c=cycles(),set=new Set(S.regla),t=today(),pred=new Set(),fert=new Set(),ov=new Set();
   if(c.known){c.cyc.forEach((w,i)=>{if(i>0)for(let d=0;d<c.avgD;d++){const k=addDays(w.s,d);if(k>=t)pred.add(k)}for(let d=w.fs;d<=w.fe;d=addDays(d,1))fert.add(d);ov.add(w.ov)})}
-  $('#calTitle').textContent=calM.toLocaleDateString('es-ES',{month:'long',year:'numeric'});
+  const yNow=new Date().getFullYear(),y0=Math.min(yNow-10,...S.regla.map(d=>+d.slice(0,4)),calM.getFullYear()),y1=Math.max(yNow+1,calM.getFullYear());
+  $('#calMes').innerHTML=MESES.map((n,i)=>`<option value="${i}"${i===calM.getMonth()?' selected':''}>${n[0].toUpperCase()+n.slice(1)}</option>`).join('');
+  let yo='';for(let y=y1;y>=y0;y--)yo+=`<option${y===calM.getFullYear()?' selected':''}>${y}</option>`;$('#calAno').innerHTML=yo;
   const y=calM.getFullYear(),m=calM.getMonth(),first=(new Date(y,m,1).getDay()+6)%7,n=new Date(y,m+1,0).getDate();
   let h=['L','M','X','J','V','S','D'].map(w=>`<span class="w">${w}</span>`).join('')+'<span></span>'.repeat(first);
   for(let d=1;d<=n;d++){const k=y+'-'+pad(m+1)+'-'+pad(d);const cls=set.has(k)?'on':pred.has(k)?'pred':fert.has(k)?'fert':'';h+=`<button type="button" data-day="${k}" class="${cls}${ov.has(k)&&!set.has(k)?' ov':''}${k===t?' today':''}" aria-pressed="${set.has(k)}" aria-label="${d}${fert.has(k)?', fértil':''}">${d}</button>`}
@@ -484,6 +493,11 @@ function renderRegla(){
 $('#cal').onclick=e=>{const b=e.target.closest('[data-day]');if(!b)return;const k=b.dataset.day,i=S.regla.indexOf(k);i<0?S.regla.push(k):S.regla.splice(i,1);save('regla');renderAll()};
 $('#calPrev').onclick=()=>{calM.setMonth(calM.getMonth()-1);renderRegla()};
 $('#calNext').onclick=()=>{calM.setMonth(calM.getMonth()+1);renderRegla()};
+$('#calMes').onchange=$('#calAno').onchange=()=>{calM=new Date(+$('#calAno').value,+$('#calMes').value,1);renderRegla()};
+$('#pastIni').max=today();
+$('#pastAdd').onclick=()=>{const ini=$('#pastIni').value,n=Math.min(12,Math.max(1,parseInt($('#pastDias').value)||5));if(!ini){toast('Elige el primer día');return}
+  let added=0;for(let i=0;i<n;i++){const d=addDays(ini,i);if(d>today())break;if(!S.regla.includes(d)){S.regla.push(d);added++}}
+  save('regla');const d0=parseD(ini);calM=new Date(d0.getFullYear(),d0.getMonth(),1);$('#pastIni').value='';renderAll();toast(added?`Regla añadida: ${n} días desde el ${fmtD(ini).replace(/ \d{4}$/,'')}`:'Esos días ya estaban marcados')};
 $('#rgToday').onclick=()=>{const t=today();if(!S.regla.includes(t)){S.regla.push(t);save('regla')}calM=new Date();calM.setDate(1);renderAll();toast('Apuntado: hoy tienes la regla')};
 
 /* ---------- medicación ---------- */
