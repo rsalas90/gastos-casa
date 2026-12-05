@@ -1,5 +1,5 @@
 // Guarda la app para que funcione sin conexión. Sube VERSION al cambiar index.html.
-const VERSION = 'gastos-v20';
+const VERSION = 'gastos-v21';
 const SHELL = ['./', './index.html', './manifest.webmanifest', './icon.svg', './icon-192.png',
   'https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js'];
 const CACHEABLE = u => u.startsWith(self.location.origin) || /cdnjs\.cloudflare\.com|fonts\.(googleapis|gstatic)\.com|www\.gstatic\.com\/firebasejs/.test(u);

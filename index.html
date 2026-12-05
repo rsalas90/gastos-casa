@@ -230,7 +230,7 @@ nav.tabs .on{color:#9fd0ff;font-weight:600}
 .mgrid button{border:1px solid var(--line);background:var(--bg);border-radius:10px;min-height:46px;font-weight:600}
 .mgrid button.on{background:var(--g);border-color:#9fd0ff;color:#fff}
 .mgrid button:disabled{opacity:.3}
-.toast{position:fixed;left:50%;bottom:calc(80px + env(safe-area-inset-bottom));transform:translateX(-50%);background:#9fd0ff;color:#0b1626;font-weight:600;padding:10px 16px;border-radius:10px;font-size:14px;z-index:10;display:none;max-width:90vw}
+.toast{z-index:30!important;position:fixed;left:50%;bottom:calc(80px + env(safe-area-inset-bottom));transform:translateX(-50%);background:#9fd0ff;color:#0b1626;font-weight:600;padding:10px 16px;border-radius:10px;font-size:14px;z-index:10;display:none;max-width:90vw}
 .note{font-size:13px;color:var(--mut)}
 .alert{display:block;width:100%;background:#3a2a1a;color:#ffc27a;border:0;border-radius:10px;padding:11px 12px;margin:10px 0;text-align:left;font-weight:600}
 .planin{display:grid;grid-template-columns:minmax(0,1fr) 120px;gap:8px;align-items:center;padding:6px 0;border-bottom:1px solid var(--line)}
@@ -430,11 +430,12 @@ const Cloud={on:false,user:null,last:{},
     const [A,U,F]=await Promise.all([import(b+'firebase-app.js'),import(b+'firebase-auth.js'),import(b+'firebase-firestore.js')]);
     this.U=U;this.F=F;const app=A.initializeApp(FIREBASE_CONFIG);this.auth=U.getAuth(app);
     try{this.db=F.initializeFirestore(app,{localCache:F.persistentLocalCache({tabManager:F.persistentMultipleTabManager()})})}catch(_){this.db=F.getFirestore(app)}
-    try{await U.getRedirectResult(this.auth)}catch(_){}
-    this.user=await new Promise(ok=>{const off=U.onAuthStateChanged(this.auth,u=>{off();ok(u)})});return this.user},
+    try{await U.getRedirectResult(this.auth)}catch(e){this.redirErr=e}
+    // escucha la sesión siempre: en el iPhone la entrada con Google puede completarse «por detrás»
+    this.user=await new Promise(ok=>{let first=true;U.onAuthStateChanged(this.auth,u=>{this.user=u;if(first){first=false;ok(u);return}if(u&&!this.on&&!this.starting)startCloud()})});return this.user},
   async signIn(){const U=this.U,pr=new U.GoogleAuthProvider();pr.setCustomParameters({prompt:'select_account'});
     try{this.user=(await U.signInWithPopup(this.auth,pr)).user}
-    catch(e){if(e.code==='auth/popup-closed-by-user'||e.code==='auth/cancelled-popup-request')throw e;await U.signInWithRedirect(this.auth,pr)}},
+    catch(e){if(/popup-blocked|operation-not-supported|web-storage/.test(e.code||''))return U.signInWithRedirect(this.auth,pr);throw e}},
   async signOut(){try{await this.U.signOut(this.auth)}catch(_){}location.reload()},
   col(){return this.F.collection(this.db,'hogares','casa','meses')},
   cfg(){return this.F.doc(this.db,'hogares','casa','estado','config')},
@@ -1093,7 +1094,8 @@ addEventListener('hashchange',route);
 function applyData(d){months=d.months||{};reglas=d.reglas||null;userRules=d.userRules||[];lotes=d.lotes||[];planes=d.planes||{}}
 async function afterLoad(){C=compile(reglas);if(migrate())try{await persist()}catch(_){}latest();renderAll();route()}
 function showLogin(msg,other){$('login').hidden=false;if(msg)$('loginMsg').textContent=msg;$('loginOut').hidden=!other;$('loginBtn').hidden=!!other&&false}
-async function startCloud(){
+async function startCloud(){if(Cloud.on||Cloud.starting)return;Cloud.starting=true;try{await startCloud2()}finally{Cloud.starting=false}}
+async function startCloud2(){
   $('loginBtn').disabled=true;$('loginMsg').textContent='Cargando tus datos…';
   let d;
   try{d=await Cloud.load()}catch(e){$('loginBtn').disabled=false;
@@ -1109,13 +1111,16 @@ async function startCloud(){
   $('logout').onclick=()=>Cloud.signOut();
   Cloud.listen(()=>{if(!$('shade').classList.contains('on'))renderAll()});
 }
-$('loginBtn').onclick=async()=>{try{await Cloud.signIn();if(Cloud.user)await startCloud()}catch(e){if(e.code!=='auth/popup-closed-by-user')toast('No se pudo entrar: '+(e.code||e.message))}};
+function errTxt(e){const c=e&&e.code||'';return c==='auth/unauthorized-domain'?'Falta añadir rsalas90.github.io en Firebase › Authentication › Configuración › Dominios autorizados.':c==='auth/popup-closed-by-user'||c==='auth/cancelled-popup-request'?'Has cerrado la ventana de Google antes de terminar. Vuelve a pulsar «Entrar con Google».':c==='auth/operation-not-allowed'?'Falta activar Google en Firebase › Authentication › Método de acceso.':c==='auth/network-request-failed'?'Sin conexión a internet.':'No se pudo entrar: '+(e.message||c)}
+const loginErr=t=>{$('loginMsg').textContent=t;$('loginMsg').style.color='var(--red)'};
+$('loginBtn').onclick=async()=>{$('loginMsg').style.color='';$('loginMsg').textContent='Abriendo Google…';
+  try{await Cloud.signIn();if(Cloud.user)await startCloud()}catch(e){loginErr(errTxt(e))}};
 $('loginOut').onclick=()=>Cloud.signOut();
 (async()=>{
   if(CLOUD){showLogin('Conectando…');$('loginBtn').disabled=true;
     try{await Cloud.init()}catch(e){showLogin('No se pudo conectar. Revisa la conexión a internet y vuelve a abrir la app.');return}
     $('loginBtn').disabled=false;
-    if(!Cloud.user){showLogin('Entra con tu cuenta de Google para ver los datos de casa desde cualquier dispositivo.');return}
+    if(!Cloud.user){showLogin('Entra con tu cuenta de Google para ver los datos de casa desde cualquier dispositivo.');if(Cloud.redirErr)loginErr(errTxt(Cloud.redirErr));return}
     await startCloud();
   }else{
     try{const d=await Store.load();if(d)applyData(d)}
