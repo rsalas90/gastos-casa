@@ -357,7 +357,8 @@ nav.tabs .on{color:#9fd0ff;font-weight:600}
   <h2>Tus datos</h2>
   <p class="note" id="histNote"></p>
   <div class="acts"><button class="btn" id="csvBtn2" style="flex-basis:100%">Exportar movimientos a Excel (CSV)</button><button class="btn sec" id="expBtn">Guardar copia</button><label class="btn sec" style="display:flex;align-items:center;justify-content:center;text-align:center">Cargar archivo de datos<input type="file" id="restore" accept=".json,application/json" hidden></label></div>
-  <p class="note">Los datos solo están en este dispositivo. Guarda una copia cada mes.</p>
+  <p class="note" id="dataWhere">Los datos solo están en este dispositivo. Guarda una copia cada mes.</p>
+  <div id="sesion"></div>
   <div id="restoreAsk"></div>
 </section>
 </main>
@@ -375,6 +376,14 @@ nav.tabs .on{color:#9fd0ff;font-weight:600}
 <div class="navfade" id="navfade"></div>
 <div class="shade" id="shade"><div class="sheet" role="dialog" aria-modal="true" id="sheet"></div></div>
 <div class="toast" id="toast"></div>
+<div id="login" hidden style="position:fixed;inset:0;z-index:20;background:var(--bg);display:flex;align-items:center;justify-content:center;padding:24px">
+  <div style="max-width:360px;width:100%;text-align:center">
+    <div class="logo" style="justify-content:center;font-size:20px"><b>GC</b>Gastos de casa</div>
+    <p class="note" id="loginMsg" style="font-size:15px;margin:6px 0 18px">Entra con tu cuenta de Google para ver los datos de casa desde cualquier dispositivo.</p>
+    <button class="btn" id="loginBtn" style="width:100%">Entrar con Google</button>
+    <button class="btn sec" id="loginOut" style="width:100%;margin-top:10px" hidden>Usar otra cuenta</button>
+  </div>
+</div>
 <script>
 {
 const INC=['Ingreso','Otros ingresos'];
@@ -409,6 +418,44 @@ const icon=(c,sub)=>`<span class="sq" style="background:${catC(c)}"><svg viewBox
 /* ---------- Almacenamiento (en este dispositivo) ----------
    Todo pasa por Store.load() y Store.save(data). Para guardar en Google
    más adelante basta con cambiar estas dos funciones. */
+/* ---------- Nube (Firebase: login con Google + Firestore) ----------
+   Pega aquí la configuración de tu proyecto de Firebase («Configuración del proyecto → Tus apps → SDK»).
+   Si se deja vacía, la app guarda los datos solo en este dispositivo, como antes. */
+const FIREBASE_CONFIG={apiKey:'AIzaSyAiSLCElWMu7uhuYByUjDdSlT8hHnV3aQ4',authDomain:'finanzas-78c2b.firebaseapp.com',projectId:'finanzas-78c2b',storageBucket:'finanzas-78c2b.firebasestorage.app',messagingSenderId:'728774573353',appId:'1:728774573353:web:8fb2d9a0593b509c754b38'};
+const CLOUD=!!FIREBASE_CONFIG.apiKey;
+const stable=o=>Array.isArray(o)?'['+o.map(stable).join(',')+']':o&&typeof o==='object'?'{'+Object.keys(o).filter(k=>o[k]!==undefined).sort().map(k=>JSON.stringify(k)+':'+stable(o[k])).join(',')+'}':JSON.stringify(o??null);
+const cfgOf=v=>({reglasJson:JSON.stringify(v.reglas??null),userRules:v.userRules||[],lotes:v.lotes||[],planes:v.planes||{}});
+const Cloud={on:false,user:null,last:{},
+  async init(){const b='https://www.gstatic.com/firebasejs/10.14.1/';
+    const [A,U,F]=await Promise.all([import(b+'firebase-app.js'),import(b+'firebase-auth.js'),import(b+'firebase-firestore.js')]);
+    this.U=U;this.F=F;const app=A.initializeApp(FIREBASE_CONFIG);this.auth=U.getAuth(app);
+    try{this.db=F.initializeFirestore(app,{localCache:F.persistentLocalCache({tabManager:F.persistentMultipleTabManager()})})}catch(_){this.db=F.getFirestore(app)}
+    try{await U.getRedirectResult(this.auth)}catch(_){}
+    this.user=await new Promise(ok=>{const off=U.onAuthStateChanged(this.auth,u=>{off();ok(u)})});return this.user},
+  async signIn(){const U=this.U,pr=new U.GoogleAuthProvider();pr.setCustomParameters({prompt:'select_account'});
+    try{this.user=(await U.signInWithPopup(this.auth,pr)).user}
+    catch(e){if(e.code==='auth/popup-closed-by-user'||e.code==='auth/cancelled-popup-request')throw e;await U.signInWithRedirect(this.auth,pr)}},
+  async signOut(){try{await this.U.signOut(this.auth)}catch(_){}location.reload()},
+  col(){return this.F.collection(this.db,'hogares','casa','meses')},
+  cfg(){return this.F.doc(this.db,'hogares','casa','estado','config')},
+  async load(){const F=this.F,[qs,cs]=await Promise.all([F.getDocs(this.col()),F.getDoc(this.cfg())]);
+    const ms={};qs.forEach(d=>{ms[d.id]=d.data();this.last['m:'+d.id]=stable(d.data())});
+    if(!qs.size&&!cs.exists())return null;
+    const c=cs.exists()?cs.data():{};this.last.cfg=stable(c);
+    return{months:ms,reglas:c.reglasJson?JSON.parse(c.reglasJson):null,userRules:c.userRules||[],lotes:c.lotes||[],planes:c.planes||{}}},
+  save(v){const F=this.F,b=F.writeBatch(this.db);let n=0;
+    for(const[k,m] of Object.entries(v.months)){const j=stable(m);if(this.last['m:'+k]!==j){b.set(F.doc(this.col(),k),JSON.parse(JSON.stringify(m)));this.last['m:'+k]=j;n++}}
+    for(const key of Object.keys(this.last))if(key.startsWith('m:')&&!(key.slice(2) in v.months)){b.delete(F.doc(this.col(),key.slice(2)));delete this.last[key];n++}
+    const c=cfgOf(v),cj=stable(c);if(this.last.cfg!==cj){b.set(this.cfg(),JSON.parse(JSON.stringify(c)));this.last.cfg=cj;n++}
+    if(n)b.commit().catch(e=>toast(e.code==='permission-denied'?'Tu cuenta no tiene permiso para guardar':'No se pudo guardar en la nube; se reintentará'));
+    return Promise.resolve()},
+  listen(onChange){const F=this.F;
+    F.onSnapshot(this.col(),s=>{let ch=false;s.docChanges().forEach(c=>{if(c.doc.metadata.hasPendingWrites)return;const id=c.doc.id;
+      if(c.type==='removed'){if(months[id]){delete months[id];ch=true}delete this.last['m:'+id];return}
+      const j=stable(c.doc.data());if(this.last['m:'+id]!==j){this.last['m:'+id]=j;months[id]=c.doc.data();ch=true}});if(ch)onChange()},()=>{});
+    F.onSnapshot(this.cfg(),d=>{if(!d.exists()||d.metadata.hasPendingWrites)return;const j=stable(d.data());if(j===this.last.cfg)return;this.last.cfg=j;const c=d.data();
+      reglas=c.reglasJson?JSON.parse(c.reglasJson):null;userRules=c.userRules||[];lotes=c.lotes||[];planes=c.planes||{};C=compile(reglas);onChange()},()=>{})}
+};
 const Store={
   _db:null,
   async _open(){if(this._db)return this._db;return this._db=await new Promise((ok,ko)=>{const r=indexedDB.open('gastos-casa',1);r.onupgradeneeded=()=>r.result.createObjectStore('kv');r.onsuccess=()=>ok(r.result);r.onerror=()=>ko(r.error)})},
@@ -417,7 +464,7 @@ const Store={
 };
 let months={}, reglas=null, userRules=[], lotes=[], planes={}, staged=null, pendingRestore=null;
 const snapshot=()=>({app:'gastos-casa',version:1,guardado:new Date().toISOString(),months,reglas,userRules,lotes,planes});
-async function persist(){await Store.save(snapshot())}
+async function persist(){if(Cloud.on)return Cloud.save(snapshot());await Store.save(snapshot())}
 
 /* ---------- Reglas (vienen del archivo de datos, no del código) ---------- */
 let C=null;
@@ -1043,11 +1090,38 @@ function route(){const v=view();
 addEventListener('hashchange',route);
 
 /* ---------- Arranque ---------- */
+function applyData(d){months=d.months||{};reglas=d.reglas||null;userRules=d.userRules||[];lotes=d.lotes||[];planes=d.planes||{}}
+async function afterLoad(){C=compile(reglas);if(migrate())try{await persist()}catch(_){}latest();renderAll();route()}
+function showLogin(msg,other){$('login').hidden=false;if(msg)$('loginMsg').textContent=msg;$('loginOut').hidden=!other;$('loginBtn').hidden=!!other&&false}
+async function startCloud(){
+  $('loginBtn').disabled=true;$('loginMsg').textContent='Cargando tus datos…';
+  let d;
+  try{d=await Cloud.load()}catch(e){$('loginBtn').disabled=false;
+    if(e.code==='permission-denied'){showLogin(`La cuenta ${Cloud.user?.email||''} no tiene acceso a estos datos. Entra con otra cuenta.`,true);return}
+    showLogin('No se pudieron cargar los datos. Revisa la conexión y vuelve a intentarlo.');return}
+  Cloud.on=true;$('login').hidden=true;
+  if(!d){const local=await Store.load().catch(()=>null);
+    if(local&&Object.keys(local.months||{}).length){applyData(local);await Cloud.save(snapshot());toast('He subido a la nube los datos que tenías en este dispositivo')}}
+  else applyData(d);
+  await afterLoad();
+  $('dataWhere').textContent='Los datos se guardan en la nube y se ven igual en todos vuestros dispositivos. Aun así, guarda una copia de vez en cuando.';
+  $('sesion').innerHTML=`<div class="card" style="display:flex;justify-content:space-between;align-items:center;gap:10px"><span class="note" style="overflow:hidden;text-overflow:ellipsis">Sesión: <b>${esc(Cloud.user.email)}</b></span><button class="btn sec" id="logout" style="flex:none;min-height:40px">Cerrar sesión</button></div>`;
+  $('logout').onclick=()=>Cloud.signOut();
+  Cloud.listen(()=>{if(!$('shade').classList.contains('on'))renderAll()});
+}
+$('loginBtn').onclick=async()=>{try{await Cloud.signIn();if(Cloud.user)await startCloud()}catch(e){if(e.code!=='auth/popup-closed-by-user')toast('No se pudo entrar: '+(e.code||e.message))}};
+$('loginOut').onclick=()=>Cloud.signOut();
 (async()=>{
-  try{const d=await Store.load();if(d){months=d.months||{};reglas=d.reglas||null;userRules=d.userRules||[];lotes=d.lotes||[];planes=d.planes||{}}}
-  catch(e){$('welcome').innerHTML='<p class="empty">Este navegador no deja guardar datos aquí. Prueba fuera del modo privado.</p>';C=compile(null);return}
-  C=compile(reglas);if(migrate())try{await persist()}catch(_){}
-  latest();renderAll();route();
+  if(CLOUD){showLogin('Conectando…');$('loginBtn').disabled=true;
+    try{await Cloud.init()}catch(e){showLogin('No se pudo conectar. Revisa la conexión a internet y vuelve a abrir la app.');return}
+    $('loginBtn').disabled=false;
+    if(!Cloud.user){showLogin('Entra con tu cuenta de Google para ver los datos de casa desde cualquier dispositivo.');return}
+    await startCloud();
+  }else{
+    try{const d=await Store.load();if(d)applyData(d)}
+    catch(e){$('welcome').innerHTML='<p class="empty">Este navegador no deja guardar datos aquí. Prueba fuera del modo privado.</p>';C=compile(null);return}
+    await afterLoad();
+  }
   try{navigator.storage?.persist?.()}catch(_){}
   try{if('serviceWorker' in navigator&&location.protocol==='https:'&&location.hostname.endsWith('github.io')) navigator.serviceWorker.register('sw.js').catch(()=>{})}catch(_){}
 })();
