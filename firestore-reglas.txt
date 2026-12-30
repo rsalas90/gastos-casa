@@ -1,0 +1,17 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Solo estas cuentas de Google pueden ver y cambiar los datos de Gastos de casa
+    function permitido() {
+      return request.auth != null
+        && request.auth.token.email_verified == true
+        && request.auth.token.email in [
+          'salas90rosalia@gmail.com',
+          'santialonsob84@gmail.com'
+        ];
+    }
+    match /hogares/{hogar}/{documento=**} {
+      allow read, write: if permitido();
+    }
+  }
+}

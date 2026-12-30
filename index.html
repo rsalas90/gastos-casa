@@ -179,6 +179,15 @@ th:first-child,td:first-child{text-align:left;position:sticky;left:0;background:
 thead th{color:var(--mut);font-weight:600;font-size:12px}
 tr.tot td{font-weight:700}
 tr[data-k]{cursor:pointer}
+.ytab td,.ytab th{padding:8px 7px}
+.ytab td:first-child,.ytab th:first-child{max-width:42vw;overflow:hidden;text-overflow:ellipsis;z-index:1}
+.ytab td.c{cursor:pointer}.ytab td.z{color:var(--mut)}
+.ytab tr.yc td:first-child{font-weight:600;cursor:pointer}
+.ytab tr.yc td:first-child .ch{color:var(--mut);display:inline-block;margin-right:5px;transition:transform .15s}
+.ytab tr.yc.open td:first-child .ch{transform:rotate(90deg)}
+.ytab tr.ys td{font-size:12.5px;color:var(--mut)}.ytab tr.ys td:first-child{padding-left:22px}
+.ytab td.t,.ytab th.t{font-weight:700;border-left:1px solid var(--line)}
+.ytab tr.yi td{color:var(--mut)}.ytab tr.yb td{font-weight:700}
 tr.sel td{background:var(--gl)}
 .legend{display:flex;gap:14px;flex-wrap:wrap;font-size:12.5px;color:var(--mut);margin-top:6px}
 .legend i{display:inline-block;width:10px;height:10px;border-radius:3px;margin-right:5px;vertical-align:-1px}
@@ -301,7 +310,7 @@ nav.tabs .on{color:#9fd0ff;font-weight:600}
 <!-- RESUMEN -->
 <section class="view" id="v-resumen">
   <h1>Resumen</h1><p class="sub">Lo que habéis gastado e ingresado en cada categoría</p>
-  <div class="subt" id="rTabs"><button class="on" data-r="mes">Mes</button><button data-r="comparar">Comparar</button><button data-r="comercios">Comercios</button><button data-r="flujo">Flujo de caja</button></div>
+  <div class="subt" id="rTabs"><button class="on" data-r="mes">Mes</button><button data-r="anio">Año</button><button data-r="comparar">Comparar</button><button data-r="comercios">Comercios</button><button data-r="flujo">Flujo de caja</button></div>
   <div id="r-mes">
     <div class="card">
       <div class="ct"><h3 id="rMesT">Gastado</h3><span class="note" id="rIng"></span></div>
@@ -311,6 +320,11 @@ nav.tabs .on{color:#9fd0ff;font-weight:600}
     <div class="card"><div class="ct"><h3>Por categoría</h3><span class="note">Toca para desglosar</span></div><div id="rCats"></div></div>
     <div class="card"><div class="ct"><h3>Observaciones</h3></div><div class="obs" id="obs"></div></div>
     <div class="card"><div class="ct"><h3 id="normT">Frente a lo normal</h3></div><p class="note" style="margin:-4px 0 6px">Lo normal es la media de los 6 meses anteriores.</p><div id="norm"></div></div>
+  </div>
+  <div id="r-anio" hidden>
+    <div class="card"><div class="ct"><h3 id="yT">Año</h3><span class="note">Toca una categoría para desglosar</span></div>
+      <div class="scroll"><table id="yTab" class="ytab"></table></div>
+      <p class="note" style="margin-top:8px">Toca un importe para ver sus movimientos.</p></div>
   </div>
   <div id="r-comparar" hidden>
     <div class="card"><div class="ct"><h3>Entradas y salidas</h3><span class="note">Toca un mes</span></div><div class="fig t"><svg id="sCmp" role="img" aria-label="Ingresos y gastos por mes"></svg></div><div class="legend"><span><i style="background:#9fd0ff"></i>Ingresos</span><span><i style="background:#2a6fdb"></i>Gastos</span></div></div>
@@ -630,7 +644,7 @@ async function readFile(file){
 
 
 /* ---------- Estado ---------- */
-let yr=null, mo=null, fCat='', fSub='', rOpen=new Set(), fType='', rTab='mes', comScope='mes', supSel='';
+let yOpen=new Set(), yr=null, mo=null, fCat='', fSub='', rOpen=new Set(), fType='', rTab='mes', comScope='mes', supSel='';
 const allIds=()=>{const s=new Set();for(const k in months)for(const m of months[k].movs)s.add(m.id);return s};
 const mk=f=>f.slice(0,7);
 const ensure=k=>months[k]=months[k]||{anio:+k.slice(0,4),mes:+k.slice(5),movs:[]};
@@ -745,7 +759,7 @@ function renderMovs(){
   $('movs').innerHTML=h||'<p class="empty">No hay movimientos con ese filtro.</p>';
 }
 function renderResumen(){
-  ['mes','comparar','comercios','flujo'].forEach(t=>$('r-'+t).hidden=t!==rTab);
+  ['mes','anio','comparar','comercios','flujo'].forEach(t=>$('r-'+t).hidden=t!==rTab);
   $('rTabs').querySelectorAll('button').forEach(b=>b.classList.toggle('on',b.dataset.r===rTab));
   const k=curK(),l=movsK(k),g=gOf(l),inc=iOf(l),t=catTot(l),cs=Object.entries(t).filter(x=>x[1]>0).sort((a,b)=>b[1]-a[1]);
   if(rTab==='mes'){
@@ -773,6 +787,25 @@ function renderResumen(){
     $('normT').textContent=cap(MN[+k.slice(5)-1])+' frente a lo normal';
     const nd=deltas.filter(x=>Math.abs(x.d)>=1).sort((a,b)=>b.d-a.d);
     $('norm').innerHTML=prev.length?nd.map(x=>`<button class="norm" data-c="${esc(x.c)}">${icon(x.c)}<b>${esc(x.c)}</b><span class="d ${x.d>0?'up':'dn'}">${x.d>0?'+':'−'}${esc(eur0.format(Math.abs(x.d)))}</span><small>${esc(eur0.format(x.v))} · lo normal ${esc(eur0.format(x.a))}</small></button>`).join(''):'<p class="note">Hace falta al menos un mes anterior para comparar.</p>';
+  }
+  if(rTab==='anio'){
+    const ks=keys().filter(x=>+x.slice(0,4)===yr),L=Object.fromEntries(ks.map(x=>[x,movsK(x)]));
+    const cell=(v,c,sb,x)=>`<td class="c${Math.abs(v)<0.5?' z':''}" data-c="${esc(c)}" data-s="${esc(sb)}" data-k="${x}">${Math.abs(v)<0.5?'·':esc(eur0.format(v))}</td>`;
+    const ct={},st={};
+    for(const x of ks)for(const m of L[x]){if(INC.includes(m.cat))continue;const c=m.cat,sb=m.sub||'';
+      (ct[c]=ct[c]||{})[x]=(ct[c][x]||0)-m.imp;const so=(st[c]=st[c]||{});(so[sb]=so[sb]||{})[x]=(so[sb][x]||0)-m.imp}
+    const tot=o=>sum(Object.values(o)),cats=Object.keys(ct).filter(c=>Math.abs(tot(ct[c]))>=0.5).sort((a,b)=>tot(ct[b])-tot(ct[a]));
+    const n=ks.length||1,G=ks.map(x=>gOf(L[x])),I=ks.map(x=>iOf(L[x])),GT=sum(G),IT=sum(I);
+    $('yT').textContent=`Año ${yr} · ${ks.length} ${ks.length===1?'mes':'meses'}`;
+    let h=`<thead><tr><th>Categoría</th>${ks.map(x=>`<th>${esc(mShort(x))}</th>`).join('')}<th class="t">Total</th><th>Media</th><th>%</th></tr></thead><tbody>`;
+    for(const c of cats){const on=yOpen.has(c),T=tot(ct[c]);
+      h+=`<tr class="yc${on?' open':''}"><td data-yc="${esc(c)}"><span class="ch">›</span>${esc(c)}</td>${ks.map(x=>cell(ct[c][x]||0,c,'',x)).join('')}<td class="t">${esc(eur0.format(T))}</td><td>${esc(eur0.format(T/n))}</td><td>${GT?pct(T,GT):0} %</td></tr>`;
+      if(on)for(const[sb,o]of Object.entries(st[c]).sort((a,b)=>tot(b[1])-tot(a[1]))){const S=tot(o);if(Math.abs(S)<0.5)continue;
+        h+=`<tr class="ys"><td>${esc(sb||'Sin subcategoría')}</td>${ks.map(x=>cell(o[x]||0,c,sb,x)).join('')}<td class="t">${esc(eur0.format(S))}</td><td>${esc(eur0.format(S/n))}</td><td>${GT?pct(S,GT):0} %</td></tr>`}}
+    h+=`<tr class="tot"><td>Total gastos</td>${G.map(v=>`<td>${esc(eur0.format(v))}</td>`).join('')}<td class="t">${esc(eur0.format(GT))}</td><td>${esc(eur0.format(GT/n))}</td><td>100 %</td></tr>`;
+    h+=`<tr class="yi"><td>Ingresos</td>${I.map(v=>`<td>${esc(eur0.format(v))}</td>`).join('')}<td class="t">${esc(eur0.format(IT))}</td><td>${esc(eur0.format(IT/n))}</td><td></td></tr>`;
+    h+=`<tr class="yb"><td>Balance</td>${ks.map((x,i)=>`<td class="${I[i]-G[i]<0?'up':''}">${esc(eur0.format(I[i]-G[i]))}</td>`).join('')}<td class="t ${IT-GT<0?'up':''}">${esc(eur0.format(IT-GT))}</td><td>${esc(eur0.format((IT-GT)/n))}</td><td>${IT?pct(IT-GT,IT):0} %</td></tr></tbody>`;
+    $('yTab').innerHTML=ks.length?h:'<tbody><tr><td>Sin datos este año.</td></tr></tbody>';
   }
   if(rTab==='comparar'){
     const ks=keys().filter(x=>x<=k).slice(-12);
@@ -1062,6 +1095,8 @@ const step=d=>{const ks=keys(),i=ks.indexOf(curK())+d;if(ks[i]){yr=+ks[i].slice(
 $('pPrev').onclick=()=>step(-1);$('pNext').onclick=()=>step(1);
 const pickK=k=>{if(!k||!months[k]?.movs.length)return;yr=+k.slice(0,4);mo=+k.slice(5);renderAll()};
 for(const id of ['sDay','sCmp','sSup'])$(id).addEventListener('click',e=>{const g=e.target.closest('[data-k]');if(g&&/^\d{4}-/.test(g.dataset.k))pickK(g.dataset.k)});
+$('yTab').addEventListener('click',e=>{const r=e.target.closest('[data-yc]');if(r){const c=r.dataset.yc;yOpen.has(c)?yOpen.delete(c):yOpen.add(c);renderResumen();return}
+  const t=e.target.closest('td[data-k]');if(t&&!t.classList.contains('z')){const k=t.dataset.k;yr=+k.slice(0,4);mo=+k.slice(5);goCat(t.dataset.c,t.dataset.s);renderAll()}});
 for(const id of ['cmpTab','supTab'])$(id).addEventListener('click',e=>{const r=e.target.closest('tr[data-k]');if(r)pickK(r.dataset.k)});
 const goCat=(c,sb='')=>{fCat=c;fSub=sb;fType='';$('q').value='';location.hash='movimientos'};
 $('rCats').addEventListener('click',e=>{const t=e.target.closest('[data-pv]');if(t){const c=t.dataset.pv;rOpen.has(c)?rOpen.delete(c):rOpen.add(c);renderResumen();return}const s2=e.target.closest('[data-s]');if(s2)goCat(s2.dataset.c,s2.dataset.s)});
